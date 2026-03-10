@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: licores-postgres
+    environment:
+      POSTGRES_DB: licoresdb
+      POSTGRES_USER: licores
+      POSTGRES_PASSWORD: licores123
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U licores -d licoresdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mysql:
+    image: mysql:8.4
+    container_name: licores-mysql
+    environment:
+      MYSQL_DATABASE: licoresdb
+      MYSQL_USER: licores
+      MYSQL_PASSWORD: licores123
+      MYSQL_ROOT_PASSWORD: root123
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -proot123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: licores-api
+    environment:
+      SPRING_PROFILES_ACTIVE: postgresql
+      SPRING_R2DBC_URL: r2dbc:postgresql://postgres:5432/licoresdb
+      SPRING_R2DBC_USERNAME: licores
+      SPRING_R2DBC_PASSWORD: licores123
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
